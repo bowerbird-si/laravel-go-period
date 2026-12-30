@@ -250,3 +250,76 @@ func TestBoundaries(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestRepeatedHour(t *testing.T) {
+	z, err := time.LoadLocation("America/New_York")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// 01:30 happens twice on 31 October 2004. This is the second pass.
+	s := time.Date(2004, 10, 31, 6, 30, 0, 0, time.UTC).In(z)
+	day := Duration{Days: 1}
+	p, err := After(s, day, 0)
+	if err != nil || !p.start.Equal(s) || p.TimeDuration() != 86400 {
+		t.Fatal(p, err)
+	}
+	if p, err = p.MoveEndDate(day); err != nil || !p.start.Equal(s) {
+		t.Fatal(p, err)
+	}
+	short, err := FromDate(s, s.Add(20*time.Minute), 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d := short.DateInterval(); d != (Duration{Clock: 20 * time.Minute}) {
+		t.Fatal(d)
+	}
+}
+
+func TestQuarterAndSemester(t *testing.T) {
+	for m := time.January; m <= time.December; m++ {
+		p := Point(time.Date(2024, m, 15, 12, 0, 0, 0, time.UTC))
+		for u, width := range map[Unit]int{Quarter: 3, Semester: 6} {
+			got, err := p.Unit(u, 0)
+			first := time.Month((int(m)-1)/width*width + 1)
+			want := time.Date(2024, first, 1, 0, 0, 0, 0, time.UTC)
+			if err != nil || !got.start.Equal(want) || !got.end.Equal(want.AddDate(0, width, 0)) {
+				t.Fatal(m, u, got, err)
+			}
+		}
+	}
+}
+
+func TestSnapToISOYear(t *testing.T) {
+	day := func(y int, m time.Month, d int) time.Time { return time.Date(y, m, d, 0, 0, 0, 0, time.UTC) }
+	for _, c := range [][2]time.Time{
+		{day(2024, 6, 15), day(2024, 12, 30)},
+		{day(2024, 12, 30), day(2024, 12, 30)},
+		{day(2025, 12, 29), day(2025, 12, 29)},
+		{day(2024, 1, 1), day(2024, 1, 1)},
+	} {
+		p, err := FromDate(day(2023, 5, 5), c[0], 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, err := p.SnapTo(ISOYear)
+		if err != nil || !got.start.Equal(day(2023, 1, 2)) || !got.end.Equal(c[1]) {
+			t.Fatal(c, got, err)
+		}
+	}
+}
+
+func TestSkippedDay(t *testing.T) {
+	z, err := time.LoadLocation("Pacific/Apia")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Samoa had no 30 December 2011.
+	s := time.Date(2011, 12, 29, 23, 0, 0, 0, z)
+	p, err := FromDate(s, s.Add(90*time.Minute), 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d := p.DateInterval(); d != (Duration{Clock: 90 * time.Minute}) {
+		t.Fatal(d)
+	}
+}

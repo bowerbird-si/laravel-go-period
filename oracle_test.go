@@ -79,7 +79,16 @@ func checkCalendar(t *testing.T, data json.RawMessage) bool {
 	if len(got) != len(want) {
 		t.Fatal(c, "length")
 	}
+	// PHP 5.4.0 picks the next quarter or semester in its last month. These ports pick the one with the date.
+	month := int(at(0).Month())
 	for i := range got {
+		if i == 17 && month%3 == 0 || i == 18 && month%6 == 0 {
+			if v := u([]Unit{Quarter, Semester}[i-17]); !v.ContainsPoint(p.Time) || reflect.DeepEqual(got[i], want[i]) {
+				t.Errorf("%s op %d got %v", row[0], i, got[i])
+				return false
+			}
+			continue
+		}
 		if !reflect.DeepEqual(got[i], want[i]) {
 			t.Errorf("%s op %d got %v want %v", row[0], i, got[i], want[i])
 			return false

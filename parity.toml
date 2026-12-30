@@ -684,16 +684,18 @@ tests = ["operations_test.go::TestBoundaries"]
 [[ability]]
 id = "datepoint.quarter"
 upstream = "DatePoint::quarter"
-status = "covered"
+status = "diverged"
 core = true
 tests = ["oracle_test.go::TestCalendar"]
+reason = "PHP 5.4.0 returns the next quarter or semester in its last month. This port returns the one that contains the date."
 
 [[ability]]
 id = "datepoint.semester"
 upstream = "DatePoint::semester"
-status = "covered"
+status = "diverged"
 core = true
 tests = ["oracle_test.go::TestCalendar"]
+reason = "PHP 5.4.0 returns the next quarter or semester in its last month. This port returns the one that contains the date."
 
 [[ability]]
 id = "datepoint.year"
@@ -1314,16 +1316,18 @@ tests = ["oracle_test.go::TestCalendar"]
 [[ability]]
 id = "period.snaptoquarter"
 upstream = "Period::snapToQuarter"
-status = "covered"
+status = "diverged"
 core = true
 tests = ["operations_test.go::TestBoundaries"]
+reason = "PHP 5.4.0 returns the next quarter or semester in its last month. This port returns the one that contains the date."
 
 [[ability]]
 id = "period.snaptosemester"
 upstream = "Period::snapToSemester"
-status = "covered"
+status = "diverged"
 core = true
 tests = ["operations_test.go::TestBoundaries"]
+reason = "PHP 5.4.0 returns the next quarter or semester in its last month. This port returns the one that contains the date."
 
 [[ability]]
 id = "period.snaptoyear"
@@ -1335,9 +1339,10 @@ tests = ["operations_test.go::TestBoundaries"]
 [[ability]]
 id = "period.snaptoisoyear"
 upstream = "Period::snapToIsoYear"
-status = "covered"
+status = "diverged"
 core = true
 tests = ["operations_test.go::TestBoundaries"]
+reason = "PHP 5.4.0 can leave the end inside the ISO year or add a year to an aligned end. This port rounds up to the next boundary."
 
 [[ability]]
 id = "period.daterangeforward"

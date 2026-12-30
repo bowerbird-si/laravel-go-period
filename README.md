@@ -47,7 +47,7 @@ Follows [league/period](https://github.com/thephpleague/period) 5.4.0 (commit `1
 
 | Parity level | Abilities | Covered | Diverged | Planned | PHP fixtures | Last verified |
 | --- | --- | --- | --- | --- | --- | --- |
-| core | 236 | 145 | 91 | 0 | 64 | 2026-12-30 |
+| core | 236 | 140 | 96 | 0 | 64 | 2026-12-30 |
 
 Every ability is listed in [`parity.toml`](https://github.com/bowerbird-si/laravel-go-period/blob/main/parity.toml), with the tests that cover it or the reason it differs.
 <!-- /kit:parity -->
@@ -78,7 +78,7 @@ See the [guide](https://github.com/bowerbird-si/laravel-go-period/blob/main/docs
 <!-- /kit:compatibility -->
 
 <!-- kit:counts -->
-7 tests · 64 PHP fixtures · 2 fuzz targets (counted by `kit readme`)
+11 tests · 64 PHP fixtures · 2 fuzz targets (counted by `kit readme`)
 <!-- /kit:counts -->
 
 <!-- kit:related -->

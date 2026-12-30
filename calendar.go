@@ -58,7 +58,8 @@ func (d Duration) apply(t time.Time, k int) (time.Time, error) {
 	if d.Years < -10000 || d.Years > 10000 || d.Months < -120000 || d.Months > 120000 || d.Days < -3660000 || d.Days > 3660000 {
 		return t, ErrLimit
 	}
-	if d.Years != 0 || d.Months != 0 || d.Days != 0 {
+	// Rebuilding an unchanged local time would lose the second pass of a repeated hour.
+	if k != 0 && (d.Years != 0 || d.Months != 0 || d.Days != 0) {
 		wall := time.Date(t.Year()+k*d.Years, t.Month()+time.Month(k*d.Months), t.Day()+k*d.Days, t.Hour(), t.Minute(), t.Second(), t.Nanosecond(), time.UTC)
 		t = resolve(wall, t.Location())
 	}
@@ -106,19 +107,23 @@ func between(t, e time.Time) Duration {
 		k = -1
 	}
 	m := (e.Year()-t.Year())*12 + int(e.Month()-t.Month())
+	at := func(months, days int) time.Time {
+		v, _ := Duration{Months: months, Days: days}.apply(t, 1)
+		return v
+	}
 	overshoots := func(v time.Time) bool { return v.Compare(e) == k }
-	for m != 0 && overshoots(t.AddDate(0, m, 0)) {
+	for m != 0 && overshoots(at(m, 0)) {
 		m -= k
 	}
-	base := t.AddDate(0, m, 0)
-	days := int((e.Unix() - base.Unix()) / 86400)
-	for overshoots(base.AddDate(0, 0, days)) {
+	civil := func(v time.Time) int64 {
+		y, month, day := v.Date()
+		return time.Date(y, month, day, 0, 0, 0, 0, time.UTC).Unix() / 86400
+	}
+	days := int(civil(e) - civil(at(m, 0)))
+	for days*k > 0 && overshoots(at(m, days)) {
 		days -= k
 	}
-	for !overshoots(base.AddDate(0, 0, days+k)) {
-		days += k
-	}
-	return Duration{m / 12, m % 12, days, e.Sub(base.AddDate(0, 0, days))}
+	return Duration{m / 12, m % 12, days, e.Sub(at(m, days))}
 }
 
 // DateInterval implements Period::dateInterval. Resolve calendar months and days before the remaining elapsed time.
@@ -213,8 +218,8 @@ const (
 )
 
 func isoMonday(y, w int, z *time.Location) time.Time {
-	t := time.Date(y, 1, 4, 0, 0, 0, 0, z)
-	return t.AddDate(0, 0, (w-1)*7-(int(t.Weekday())+6)%7)
+	t := time.Date(y, 1, 4, 0, 0, 0, 0, time.UTC)
+	return resolve(t.AddDate(0, 0, (w-1)*7-(int(t.Weekday())+6)%7), z)
 }
 
 // FromISOWeek implements Period::fromIsoWeek.
@@ -291,11 +296,10 @@ func (d DatePoint) Unit(u Unit, b Bounds) (Period, error) {
 		return FromISOWeek(iy, w, z, b)
 	case Month:
 		return FromMonth(y, int(m), z, b)
-	// League 5.4 divides the one-based month directly.
 	case Quarter:
-		return FromQuarter(y, int(m)/3+1, z, b)
+		return FromQuarter(y, (int(m)-1)/3+1, z, b)
 	case Semester:
-		return FromSemester(y, int(m)/6+1, z, b)
+		return FromSemester(y, (int(m)-1)/6+1, z, b)
 	case Year:
 		return FromYear(y, z, b)
 	case ISOYear:
@@ -316,9 +320,6 @@ func (p Period) SnapTo(u Unit) (Period, error) {
 	}
 	e := b.end
 	if b.start.Equal(p.end) {
-		e = p.end
-	}
-	if u == ISOYear && p.end.Year()+1 == func() int { y, _ := e.ISOWeek(); return y }() && p.end.Hour() == 0 && p.end.Minute() == 0 && p.end.Second() == 0 && p.end.Nanosecond() == 0 {
 		e = p.end
 	}
 	return FromDate(a.start, e, p.b)
