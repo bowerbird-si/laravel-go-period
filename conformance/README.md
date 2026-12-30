@@ -1,22 +1,9 @@
 # Conformance
 
-PHP is the oracle. The pinned PHP project in `php/` runs every case in `cases/` through
-league/period and writes the results to `fixtures/`. The Go tests compare the package's
-output with those fixtures.
+The [Rust twin](https://github.com/bowerbird-si/laravel-rust-period/tree/main/conformance)
+owns the PHP oracle. Each entry in the calendar fixture’s cases array counts once.
+Run `scripts/kit parity sync` to copy the fixtures at the commit in `parity.toml`.
+Run `go test . -run TestCalendar` to compare them.
 
-```text
-conformance/
-├── cases/       inputs, one case per call or scenario, each with a stable id
-├── php/         the Composer project that pins league/period 5.4.0
-├── fixtures/    PHP's output, generated and committed, with provenance
-└── generate.sh  the regeneration command named in parity.toml
-```
-
-Regenerate in the pinned image (`[environment] image` in `parity.toml`), then compare:
-
-```sh
-scripts/kit parity regenerate
-scripts/kit parity check     # fails if the committed fixtures differ from what PHP generates
-```
-
-Never edit a fixture by hand. The php-parity skill describes cases, diffs and differences from PHP.
+Set `PERIOD_CORPUS` to the absolute path of the JSON Lines file produced by the
+owner’s comparison generator to repeat the larger differential run.
